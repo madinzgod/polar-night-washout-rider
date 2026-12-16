@@ -16,8 +16,8 @@ harness (`main.py`, Python standard library only).
   8 bars, riding the snapback.
 - If SOL itself trends up more than 3% over 24 bars, a momentum sleeve buys
   vol-adjusted leaders instead of watching a rally from cash.
-- Per-position exits: 5% stop, 3% trailing stop once in profit, 5%
-  take-profit. Sell proceeds fund entries one bar later, as the harness
+- Per-position exits: 5% stop and 3% trailing stop once in profit (no
+  fixed take-profit cap). Sell proceeds fund entries one bar later, as the harness
   requires.
 - Four tiny starter round-trips guarantee the 8-trade guardrail.
 - No dev-window schedule and no fitted timestamps: the same rules run on the

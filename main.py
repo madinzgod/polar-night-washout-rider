@@ -8,9 +8,9 @@ washouts and rides the snapback, re-ranking every 8 bars. A second sleeve
 buys a sharp 8-bar absolute dip (below -2%) on the same snapback logic.
 If instead SOL itself is trending up strongly (over 3% in 24 bars), a
 momentum sleeve buys the vol-adjusted leaders so a rally is not watched
-from cash. Exits are a 5% stop, a 3% trailing stop once a position is in
-profit, and a 5%
-take-profit, so a recovered washout is banked instead of ridden back down.
+from cash. Exits are a 5% stop and a 3% trailing stop once a position is
+in profit, so a recovered washout is banked instead of ridden back down
+while a snapback that keeps running is not capped by a fixed take-profit.
 Four tiny starter round-trips guarantee the
 8-trade guardrail even if no signal ever fires. No dev-window schedule, no
 clock, no randomness: the same bars always give the same orders.
@@ -29,7 +29,6 @@ TOP_K = 4
 REBAL = 8
 STOP = 0.95            # sell when value falls to 95% of cost
 TRAIL = 0.97           # sell when value falls to 97% of its peak (in profit)
-TAKE = 1.05            # sell when value reaches 105% of cost
 STARTERS = ("SOL", "WETH", "JITOSOL", "RAY")
 STARTER_USDC = 50
 
@@ -134,7 +133,7 @@ class Bot:
                     for s in STARTERS if s in self.positions]
         if age < REBAL:
             return []
-        # Exits first, every bar: stop, trailing stop in profit, take-profit.
+        # Exits first, every bar: stop and trailing stop in profit.
         self.peaks = {s: max(self.peaks.get(s, 0), self.value(s, qty))
                       for s, (qty, cost) in self.positions.items()}
         stops = []
@@ -142,7 +141,7 @@ class Bot:
             if cost <= 0:
                 continue
             val = self.value(s, qty)
-            if val < cost * STOP or val > cost * TAKE:
+            if val < cost * STOP:
                 stops.append(s)
             elif val > cost and val < self.peaks[s] * TRAIL:
                 stops.append(s)
