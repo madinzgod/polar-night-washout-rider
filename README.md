@@ -11,12 +11,14 @@ harness (`main.py`, Python standard library only).
 ## Strategy
 
 - Stay in cash unless a symbol has washed out against SOL over the trailing
-  36 bars (relative log return below -2.0%); then hold up to four deepest
-  washouts at 25% each, re-ranked every 12 bars, riding the snapback.
+  36 bars (relative log return below -2.0%) or dropped more than 3% over
+  12 bars; then hold up to four deepest names at 25% each, re-ranked every
+  8 bars, riding the snapback.
 - If SOL itself trends up more than 2% over 24 bars, a momentum sleeve buys
   vol-adjusted leaders instead of watching a rally from cash.
-- Per-position 7% stop; sell proceeds fund entries one bar later, as the
-  harness requires.
+- Per-position exits: 5% stop, 3% trailing stop once in profit, 8%
+  take-profit. Sell proceeds fund entries one bar later, as the harness
+  requires.
 - Four tiny starter round-trips guarantee the 8-trade guardrail.
 - No dev-window schedule and no fitted timestamps: the same rules run on the
   unseen final window. Deterministic; no clock, network, or randomness.

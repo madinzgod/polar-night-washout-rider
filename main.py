@@ -4,10 +4,13 @@ Idea, in one paragraph: over a short final window the paid places go to bots
 that beat equal-weight buy-and-hold, so this bot stays in cash unless a name
 has washed out hard against SOL over the trailing 36 bars (relative return
 below -2.0%), in which case it concentrates up to four 25% positions in the deepest
-washouts and rides the snapback, re-ranking every 12 bars. If instead SOL
-itself is trending up strongly, a momentum sleeve buys the vol-adjusted
-leaders so a rally is not watched from cash. A 7% stop per position caps a
-washout that keeps falling. Four tiny starter round-trips guarantee the
+washouts and rides the snapback, re-ranking every 8 bars. A second sleeve
+buys a sharp 12-bar absolute dip (below -3%) on the same snapback logic.
+If instead SOL itself is trending up strongly, a momentum sleeve buys the
+vol-adjusted leaders so a rally is not watched from cash. Exits are a 5%
+stop, a 3% trailing stop once a position is in profit, and an 8%
+take-profit, so a recovered washout is banked instead of ridden back down.
+Four tiny starter round-trips guarantee the
 8-trade guardrail even if no signal ever fires. No dev-window schedule, no
 clock, no randomness: the same bars always give the same orders.
 """
@@ -19,9 +22,13 @@ WASH_GATE = 0.02       # relative 36-bar washout vs SOL needed to buy
 WASH_LOOK = 36
 SOL_TREND = 0.02       # SOL 24h return that arms the momentum sleeve
 MOM_GATE = 0.5         # vol-adjusted momentum needed in that sleeve
+DIP_LOOK = 12
+DIP_GATE = 0.03        # absolute 12-bar drop that arms the dip sleeve
 TOP_K = 4
-REBAL = 12
-STOP = 0.93            # sell when value falls to 93% of cost
+REBAL = 8
+STOP = 0.95            # sell when value falls to 95% of cost
+TRAIL = 0.97           # sell when value falls to 97% of its peak (in profit)
+TAKE = 1.08            # sell when value reaches 108% of cost
 STARTERS = ("SOL", "WETH", "JITOSOL", "RAY")
 STARTER_USDC = 50
 
@@ -38,6 +45,7 @@ class Bot:
         self.cash = int(hello["capital"]["quote_units"])
         self.equity = self.cash
         self.positions = {}
+        self.peaks = {}
         self.deferred = None
         self.seq = -1
 
@@ -81,8 +89,13 @@ class Bot:
         if r is None or sol_wash_ret is None:
             return None
         wash = -(r - sol_wash_ret)
+        dip = self.ret(symbol, DIP_LOOK)
+        dip_score = -dip * 10.0 if dip is not None and dip < -DIP_GATE else None
         if wash > WASH_GATE:
-            return wash * 10.0
+            base = wash * 10.0
+            return max(base, dip_score) if dip_score is not None else base
+        if dip_score is not None:
+            return dip_score
         if sol_trend_ret is not None and sol_trend_ret > SOL_TREND:
             m = self.momentum(symbol)
             if m > MOM_GATE:
@@ -120,9 +133,18 @@ class Bot:
                     for s in STARTERS if s in self.positions]
         if age < REBAL:
             return []
-        # Stop-loss first, every bar.
-        stops = [s for s, (qty, cost) in self.positions.items()
-                 if cost > 0 and self.value(s, qty) < cost * STOP]
+        # Exits first, every bar: stop, trailing stop in profit, take-profit.
+        self.peaks = {s: max(self.peaks.get(s, 0), self.value(s, qty))
+                      for s, (qty, cost) in self.positions.items()}
+        stops = []
+        for s, (qty, cost) in self.positions.items():
+            if cost <= 0:
+                continue
+            val = self.value(s, qty)
+            if val < cost * STOP or val > cost * TAKE:
+                stops.append(s)
+            elif val > cost and val < self.peaks[s] * TRAIL:
+                stops.append(s)
         if self.deferred is not None:
             buys, self.deferred = self.deferred, None
             orders = [self.sell(s, self.positions[s][0], 1000) for s in stops]
