@@ -5,7 +5,7 @@ that beat equal-weight buy-and-hold, so this bot stays in cash unless a name
 has washed out hard against SOL over the trailing 42 bars (relative return
 below -2.0%), in which case it concentrates up to four 25% positions in the deepest
 washouts and rides the snapback, re-ranking every 8 bars. A second sleeve
-buys a sharp 12-bar absolute dip (below -2%) on the same snapback logic.
+buys a sharp 8-bar absolute dip (below -2%) on the same snapback logic.
 If instead SOL itself is trending up strongly (over 3% in 24 bars), a
 momentum sleeve buys the vol-adjusted leaders so a rally is not watched
 from cash. Exits are a 5% stop, a 3% trailing stop once a position is in
@@ -23,8 +23,8 @@ WASH_GATE = 0.02       # relative 42-bar washout vs SOL needed to buy
 WASH_LOOK = 42
 SOL_TREND = 0.03       # SOL 24h return that arms the momentum sleeve
 MOM_GATE = 0.5         # vol-adjusted momentum needed in that sleeve
-DIP_LOOK = 12
-DIP_GATE = 0.02        # absolute 12-bar drop that arms the dip sleeve
+DIP_LOOK = 8
+DIP_GATE = 0.02        # absolute 8-bar drop that arms the dip sleeve
 TOP_K = 4
 REBAL = 8
 STOP = 0.95            # sell when value falls to 95% of cost
