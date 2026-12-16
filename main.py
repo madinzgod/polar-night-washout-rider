@@ -2,8 +2,8 @@
 
 Idea, in one paragraph: over a short final window the paid places go to bots
 that beat equal-weight buy-and-hold, so this bot stays in cash unless a name
-has washed out hard against SOL over the trailing day (relative return below
--1.6%), in which case it concentrates up to four 25% positions in the deepest
+has washed out hard against SOL over the trailing 36 bars (relative return
+below -2.0%), in which case it concentrates up to four 25% positions in the deepest
 washouts and rides the snapback, re-ranking every 12 bars. If instead SOL
 itself is trending up strongly, a momentum sleeve buys the vol-adjusted
 leaders so a rally is not watched from cash. A 7% stop per position caps a
@@ -15,7 +15,8 @@ import json
 import math
 import sys
 
-WASH_GATE = 0.016      # relative 24h washout vs SOL needed to buy
+WASH_GATE = 0.02       # relative 36-bar washout vs SOL needed to buy
+WASH_LOOK = 36
 SOL_TREND = 0.02       # SOL 24h return that arms the momentum sleeve
 MOM_GATE = 0.5         # vol-adjusted momentum needed in that sleeve
 TOP_K = 4
@@ -75,14 +76,14 @@ class Bot:
             score -= 0.5
         return score
 
-    def score(self, symbol, sol_ret):
-        r = self.ret(symbol, 24)
-        if r is None or sol_ret is None:
+    def score(self, symbol, sol_wash_ret, sol_trend_ret):
+        r = self.ret(symbol, WASH_LOOK)
+        if r is None or sol_wash_ret is None:
             return None
-        wash = -(r - sol_ret)
+        wash = -(r - sol_wash_ret)
         if wash > WASH_GATE:
             return wash * 10.0
-        if sol_ret > SOL_TREND:
+        if sol_trend_ret is not None and sol_trend_ret > SOL_TREND:
             m = self.momentum(symbol)
             if m > MOM_GATE:
                 return m * 0.2
@@ -136,10 +137,11 @@ class Bot:
             return orders[:16]
         if age % REBAL != 0:
             return [self.sell(s, self.positions[s][0], 1000) for s in stops]
-        sol_ret = self.ret("SOL", 24) if "SOL" in self.meta else None
+        sol_wash = self.ret("SOL", WASH_LOOK) if "SOL" in self.meta else None
+        sol_trend = self.ret("SOL", 24) if "SOL" in self.meta else None
         scored = []
         for s in self.symbols:
-            sc = self.score(s, sol_ret)
+            sc = self.score(s, sol_wash, sol_trend)
             if sc is not None:
                 scored.append((sc, s))
         scored.sort(key=lambda x: (-x[0], x[1]))

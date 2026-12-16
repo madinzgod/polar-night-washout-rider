@@ -11,7 +11,7 @@ harness (`main.py`, Python standard library only).
 ## Strategy
 
 - Stay in cash unless a symbol has washed out against SOL over the trailing
-  24 bars (relative log return below -1.6%); then hold up to four deepest
+  36 bars (relative log return below -2.0%); then hold up to four deepest
   washouts at 25% each, re-ranked every 12 bars, riding the snapback.
 - If SOL itself trends up more than 2% over 24 bars, a momentum sleeve buys
   vol-adjusted leaders instead of watching a rally from cash.
